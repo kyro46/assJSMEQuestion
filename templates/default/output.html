@@ -1,87 +1,143 @@
 <script>
-	var JSApplet = {};
-	JSApplet.Inchi = {};
+    // InChI-Berechnung global und instanzneutral
+    var JSApplet = JSApplet || {};
+    JSApplet.Inchi = JSApplet.Inchi || {};
 
 	function computeInchi(mol) {
-		var result;
-		var tmp_function_name = "__local_ff";
-		JSApplet.Inchi[tmp_function_name] = function (inchi_result) {
-			result = inchi_result
-		};
-		JSApplet.Inchi.computeInchi(mol, "JSApplet.Inchi." + tmp_function_name);
-		delete JSApplet.Inchi[tmp_function_name];
-
-		return result;
+	    return new Promise(function(resolve) {
+	
+	        // Fallback-Objekt
+	        const fallback = { inchi: "InChI konnte nicht berechnet werden" };
+	
+	        // Wenn die InChI-Engine nicht existiert sofort Fallback
+	        if (!JSApplet || !JSApplet.Inchi || !JSApplet.Inchi.computeInchi) {
+	            resolve(fallback);
+	            return;
+	        }
+	
+	        // Timeout, falls JSME den Callback nie aufruft
+	        const timeout = setTimeout(() => {
+	            resolve(fallback);
+	            if (JSApplet.Inchi[tmp]) delete JSApplet.Inchi[tmp];
+	        }, 2000);
+	
+	        // Eindeutiger Callback-Name
+	        var tmp = "__local_ff_" + Math.random().toString(36).substring(2);
+	
+	        // Callback registrieren
+	        JSApplet.Inchi[tmp] = function(res) {
+	            clearTimeout(timeout);
+	            delete JSApplet.Inchi[tmp];
+	
+	            if (!res || !res.inchi) {
+	                resolve(fallback);
+	            } else {
+	                resolve(res);
+	            }
+	        };
+	
+	        // Berechnung starten – Fehler abfangen
+	        try {
+	            JSApplet.Inchi.computeInchi(mol, "JSApplet.Inchi." + tmp);
+	        } catch (e) {
+	            clearTimeout(timeout);
+	            delete JSApplet.Inchi[tmp];
+	            resolve(fallback);
+	        }
+	    });
 	}
 
+
+	async function showInchi(jsme_event, id) {
+	    var mol = jsme_event.src.molFile();
+	    var result = await computeInchi(mol);
+	    if (!result || !result.inchi) return;
+	
+	    document.getElementById("inchilabel_" + id).textContent = result.inchi;
+	    document.getElementById("inchiString_" + id).value = result.inchi;
+	}
+
+    // Instanzgebundene Farbkorrektur
+    function color(id) {
+        var svg = document.querySelector("#jsme_container_" + id + " svg");
+        if (!svg) return;
+
+        var texts = svg.getElementsByTagName("text");
+        for (var i = 0; i < texts.length; i++) {
+            if (texts[i].getAttribute("fill") === "rgb(255,200,0)") {
+                texts[i].setAttribute("fill", "rgb(205,24,25)");
+            }
+        }
+    }
+
+    // Instanzgebundene Speicherung
+    function getJmeFile(id) {
+        var applet = window["jsmeApplet_" + id];
+        if (!applet) return;
+
+        color(id);
+
+        var jme = applet.jmeFile();
+        var smiles = applet.smiles();
+        var svg = applet.getMolecularAreaGraphicsString();
+
+        document.getElementById("answerString_" + id).value = jme;
+        document.getElementById("smilesString_" + id).value = smiles;
+        document.getElementById("svgString_" + id).value = svg;
+
+        document.getElementById("answer_" + id).placeholder = jme;
+        document.getElementById("smileslabel_" + id).textContent = smiles;
+        document.getElementById("svg_" + id).placeholder = svg;
+    }
+
+    // Autonome Initialisierung pro Applet
+    (function initJSME_{ID}() {
+		if (!window.JSApplet ||
+		    !JSApplet.JSME ||
+		    !JSApplet.Inchi ||
+		    !JSApplet.Inchi.computeInchi) {
+		    setTimeout(initJSME_{ID}, 50);
+		    return;
+		}
+
+        var applet = new JSApplet.JSME(
+            "jsme_container_{ID}",
+            "500px",
+            "500px"
+        );
+
+        window["jsmeApplet_{ID}"] = applet;
+
+        applet.readMolecule("{MOLECULE}");
+        applet.options("{OPTIONS}");
+        applet.setHelpURL("");
+
+        applet.setCallBack("AfterStructureModified", function(evt) {
+            showInchi(evt, "{ID}");
+        });
+
+        // Erste Farbkorrektur
+        setTimeout(function() { color("{ID}"); }, 200);
+    })();
 </script>
 
 <p>{QUESTIONTEXT}</p>
-<!-- style="pointer-events:none;" -->
-<div id="jsme_container" onmouseup="getJmeFile();" onmousemove="color();"></div>
-<form method="POST" action="" id="answerForm">
-	<input type="hidden" id="answerString" name="sampleSolution" value="{MOLECULE}" />
-	<input type="hidden" id="smilesString" name="smilesSolution"  value="{SMILES}"/>
-	<input type="hidden" id="svgString" name="svgSolution"  value='{SVG}'/>
-	<input type="hidden" id="inchiString" name="inchiSolution"  value='{INCHI}'/>
-</form>
 
-<textarea rows="10" cols="50" id="answer" style="display:none;">{MOLECULE}</textarea>
-SMILES= <label id="smileslabel">{SMILES}</label>
+<div id="jsme_container_{ID}"
+     onmouseup="getJmeFile('{ID}')"
+     onmousemove="color('{ID}')">
+</div>
+
+<input type="hidden" id="answerString_{ID}" name="sampleSolution_{ID}" value="{MOLECULE}" />
+<input type="hidden" id="smilesString_{ID}" name="smilesSolution_{ID}" value="{SMILES}" />
+<input type="hidden" id="svgString_{ID}" name="svgSolution_{ID}" value='{SVG}' />
+<input type="hidden" id="inchiString_{ID}" name="inchiSolution_{ID}" value='{INCHI}' />
+
+<textarea rows="10" cols="50" id="answer_{ID}" style="display:none;">{MOLECULE}</textarea>
+
+SMILES: <label id="smileslabel_{ID}">{SMILES}</label>
 <br/>
-<textarea rows="10" cols="50" id="svg" style="display:none;">{SVG}</textarea>
-<label id="inchilabel">{INCHI}</label>
-<script>
-        function showInchi(jsme_event) {
-            var mol = jsme_event.src.molFile();
-            var result = computeInchi(mol)
-            document.getElementById("inchilabel").innerHTML = result.inchi;
-            document.getElementById("inchiString").value = result.inchi;
-        }
 
-	 //this function will be called after the JavaScriptApplet code has been loaded.
-    function jsmeOnLoad() {
-        jsmeApplet = new JSApplet.JSME("jsme_container", "500px", "500px");
-        jsmeApplet.readMolecule("{MOLECULE}");
-        jsmeApplet.options("{OPTIONS}");
-        jsmeApplet.setHelpURL("");
-        color();
-		jsmeApplet.setCallBack("AfterStructureModified", showInchi);
-   }
-   
-   function findButtonbyTextContent() {
-		// hide help-button in about-window			
-		var buttons = document.getElementsByTagName('button');		
-		for (var i=0; i<buttons.length; i++) {
-			if (buttons[i].firstChild.nodeValue == 'Help' || buttons[i].firstChild.nodeValue == 'JSME home')
-				buttons[i].style = "display:none";
-		}  	
-	}
-	
-	function color(){
-		//red color for P as yellow is poorly visible on white background for some people
-	   var text = document.getElementsByTagName("text");
-		for (i=0; i<text.length; i++){
-			if ( text[i].getAttribute("fill") == "rgb(255,200,0)" ) {
-				text[i].setAttribute("fill", "rgb(205,24,25)");
-			}  		
-		}
-	}   
-   
-	function getJmeFile() {	
-		//findButtonbyTextContent();	
-		color();
-		var jme = jsmeApplet.jmeFile();
-		var smiles = jsmeApplet.smiles();
-		var svg = jsmeApplet.getMolecularAreaGraphicsString();
-				
-		document.getElementById("answerString").value = jme;
-		document.getElementById("smilesString").value = smiles;
-		document.getElementById("svgString").value = svg;
-		
-		document.getElementById("answer").placeholder = jme;
-		document.getElementById("smileslabel").innerHTML = smiles;
-		document.getElementById("svg").placeholder = svg;
-	}
-</script>
-  
+<textarea rows="10" cols="50" id="svg_{ID}" style="display:none;">{SVG}</textarea>
+
+<label id="inchilabel_{ID}">{INCHI}</label>

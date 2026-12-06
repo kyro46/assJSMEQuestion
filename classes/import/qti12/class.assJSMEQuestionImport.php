@@ -178,18 +178,6 @@ class assJSMEQuestionImport extends assQuestionImport
 		// Now save the question again
 		$this->object->saveToDb();
 
-		// Save solutionhints
-		/*
-		foreach ($solutionhints as $hint) {
-		    $h = new ilAssQuestionHint();
-		    $h->setQuestionId($this->object->getId());
-		    $h->setIndex($hint['index']);
-		    $h->setPoints($hint['points']);
-		    $h->setText($hint['txt']);
-		    $h->save();
-		}
-		*/
-		
 		// import mapping for tests
 		if ($tst_id > 0)
 		{

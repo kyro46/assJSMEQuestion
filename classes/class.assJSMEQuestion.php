@@ -16,17 +16,17 @@ class assJSMEQuestion extends assQuestion implements ilObjQuestionScoringAdjusta
     private ilPlugin $plugin;
     
 	// options for jsme-applet
-	var $optionString = "nosearchinchiKey nopaste ";
-	var $sampleSolution = "";
+	private string $optionString = "nosearchinchiKey nopaste ";
+	private string $sampleSolution = "";
 	// for manual correction
-	var $smilesSolution = "";
+	private string $smilesSolution = "";
 	// SVG
-	var $svg = "";
+	private string $svg = "";
 	// InChI
-	var $inchi = "";
+	private string $inchi = "";
 	// Evaluation option (smiles or inchi for automatic scoring), 'evaloption' in DB
 	// SMILES (default) = 0, InChI = 1
-	var $evaluationOption = 0;
+	private int $evaluationOption = 0;
 	
 	/**
 	 * Constructor
@@ -312,10 +312,11 @@ class assJSMEQuestion extends assQuestion implements ilObjQuestionScoringAdjusta
 	 */
 	protected function getSolutionSubmit()
 	{
-	    $value1 = isset($_POST['sampleSolution']) ? trim(ilUtil::stripSlashes($_POST['sampleSolution'])) : null;
-	    $value2 = isset($_POST['smilesSolution']) ? trim(ilUtil::stripSlashes($_POST['smilesSolution'])) : null;
-	    $value3 = isset($_POST['svgSolution'])    ? trim(ilUtil::stripSlashes(base64_encode($_POST['svgSolution']))) : null;
-	    $value4 = isset($_POST['inchiSolution']) ? trim(ilUtil::stripSlashes($_POST['inchiSolution'])) : null;;
+	    $qst_id = $this->getId();
+	    $value1 = isset($_POST['sampleSolution_' . $qst_id]) ? trim(ilUtil::stripSlashes($_POST['sampleSolution_' . $qst_id])) : null;
+	    $value2 = isset($_POST['smilesSolution_' . $qst_id]) ? trim(ilUtil::stripSlashes($_POST['smilesSolution_' . $qst_id])) : null;
+	    $value3 = isset($_POST['svgSolution_' . $qst_id]) ? trim(ilUtil::stripSlashes(base64_encode($_POST['svgSolution_' . $qst_id]))) : null;
+	    $value4 = isset($_POST['inchiSolution_' . $qst_id]) ? trim(ilUtil::stripSlashes($_POST['inchiSolution_' . $qst_id])) : null;;
 	    
 	    return array(
 	        'value1' => empty($value1)? null : (string) $value1,

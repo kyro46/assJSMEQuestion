@@ -153,13 +153,15 @@ class assJSMEQuestionGUI extends assQuestionGUI implements ilGuiQuestionScoringA
 		{
             // write the basic data
 			$this->writeQuestionGenericPostData();
-
+	
+			$qst_id = $this->object->getId() == -1 ? '' : $this->object->getId();
+			
 			$this->object->setPoints((int) $_POST["points"]);
 			$this->object->setOptionString($_POST["optionString"]);
-			$this->object->setSampleSolution($_POST["sampleSolution"]);
-			$this->object->setSmilesSolution($_POST["smilesSolution"]);
-			$this->object->setSvg($_POST["svgSolution"]);
-			$this->object->setInchiSolution($_POST["inchiSolution"]);
+			$this->object->setSampleSolution($_POST["sampleSolution_" . $qst_id]);
+			$this->object->setSmilesSolution($_POST["smilesSolution_" . $qst_id]);
+			$this->object->setSvg($_POST["svgSolution_" . $qst_id]);
+			$this->object->setInchiSolution($_POST["inchiSolution_" . $qst_id]);
 			$this->object->setEvaluationOption($_POST["evalOption"]);
 			
 			// save taxonomy assignment
@@ -182,10 +184,14 @@ class assJSMEQuestionGUI extends assQuestionGUI implements ilGuiQuestionScoringA
 	{
 	    global $DIC, $tpl;
 	    
-	    $DIC->globalScreen()->layout()->meta()->addJs('Customizing/global/plugins/Modules/TestQuestionPool/Questions/assJSMEQuestion//templates/default/jsme/96E40B969193BD74B8A621486920E79C.cache.js');
+	    $DIC->globalScreen()->layout()->meta()->addJs('Customizing/global/plugins/Modules/TestQuestionPool/Questions/assJSMEQuestion/templates/default/jsme/96E40B969193BD74B8A621486920E79C.cache.js');
 	    $DIC->globalScreen()->layout()->meta()->addJs('Customizing/global/plugins/Modules/TestQuestionPool/Questions/assJSMEQuestion/templates/default/jsme/jsme.nocache.js');
 	    	    
 	    $template = new ilTemplate($temp, true, true, 'public/Customizing/global/plugins/Modules/TestQuestionPool/Questions/assJSMEQuestion');
+	    
+	    $qst_id = $this->object->getId() == -1 ? '' : $this->object->getId();
+	    
+	    $template->setVariable("ID", $qst_id);
 	    $template->setVariable("QUESTIONTEXT", self::prepareTextareaOutput($question, TRUE));
 	    $template->setVariable("MOLECULE",$solution);
 	    $template->setVariable("SMILES",$smiles);
@@ -251,16 +257,16 @@ class assJSMEQuestionGUI extends assQuestionGUI implements ilGuiQuestionScoringA
 	 */
 	public function getPreview(bool $show_question_only = false, bool $show_inline_feedback = false): string
 	{
-	    if( is_object($this->getPreviewSession()) )
-	    {
-	        $solution = $this->getPreviewSession()->getParticipantsSolution();
-	    }
-	    else
-	    {
-	        $solution = array('value1' => null, 'value2' => null, 'value3' => null, 'value4' => null);
-	    }
+	    $solution = is_object($this->getPreviewSession())
+	    ? (array) ($this->getPreviewSession()->getParticipantsSolution() ?? [])
+	    : [];
 	    
-		$template = $this->getQuestionOutput($this->object->getQuestion(), $this->object->getOptionString(), "", "", "", "");		
+	    $userSampleSolution = $solution['value1'] ?? null;
+	    $userSmiles         = $solution['value2'] ?? null;
+	    $userSvg            = base64_decode($solution['value3'] ?? '');
+	    $userInchi          = $solution['value4'] ?? null;
+
+	    $template = $this->getQuestionOutput($this->object->getQuestion(), $this->object->getOptionString(), $userSampleSolution, $userSmiles, $userSvg, $userInchi);		
 		
 		$questionoutput = $template->get();
 		if(!$show_question_only)
